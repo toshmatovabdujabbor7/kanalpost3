@@ -7,13 +7,12 @@ from google.genai import types
 
 TZ = ZoneInfo("Asia/Tashkent")
 TOPIC = os.getenv("TOPIC") or "Tongi salomlar"
-TEXT_MODEL = os.getenv("TEXT_MODEL") or "gemini-3.5-flash"
-IMAGE_MODEL = os.getenv("IMAGE_MODEL") or "gemini-3.1-flash-image"
+TEXT_MODEL = os.getenv("TEXT_MODEL") or "gemini-2.5-flash"
 TOKEN = os.environ["BOT_TOKEN"]
 ADMIN = int(os.environ["ADMIN_ID"])
 CHANNEL = os.environ["CHANNEL_ID"]
 ai = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-STATE, IMAGE = Path("state.json"), Path("draft.png")
+STATE = Path("state.json")
 state = json.loads(STATE.read_text()) if STATE.exists() else {"history": [], "draft": None, "offset": 0}
 
 def save():
@@ -34,21 +33,28 @@ def ask(prompt, **cfg):
 
 # 1-agent: izlash
 def research():
-    return ask(f"Internetdan '{TOPIC}' mavzusi va motivatsiya bo'yicha foydali, ishonchli g'oyalarni izla. "
-               "5 ta qisqa g'oya yoz.", tools=[types.Tool(google_search=types.GoogleSearch())])
+    return ask(
+        f"Internetdan '{TOPIC}' mavzusi va motivatsiya bo'yicha foydali, ishonchli g'oyalarni izla. "
+        "5 ta qisqa g'oya yoz.",
+        tools=[types.Tool(google_search=types.GoogleSearch())],
+    )
 
 # 2-agent: yozish
 def write(notes, feedback):
     old = [h["text"][:150] for h in state["history"][-60:]]
-    return json.loads(ask(f"""Do'stlar uchun Telegram kanaliga motivatsion post yoz. Mavzu: {TOPIC}.
+    return json.loads(
+        ask(
+            f"""Do'stlar uchun Telegram kanaliga motivatsion post yoz. Mavzu: {TOPIC}.
 Til: o'zbek, faqat lotin alifbosi. Uslub: samimiy, iliq, sodda, do'stona.
-Format: title (emoji bilan qisqa salom), body (2-3 qisqa abzats), advice (bitta aniq maslahat),
-image_prompt (ingliz tilida: realistik tongi tabiat manzarasi, odamlarsiz, yozuvsiz).
+Format: title (emoji bilan qisqa salom), body (2-3 qisqa abzats), advice (bitta aniq maslahat).
 Jami 400-800 belgi. O'ylab topilgan iqtibos va faktlar ishlatma.
 G'oyalar: {notes}
 Bularni takrorlama: {old}
 Oldingi urinish kamchiligi: {feedback}
-JSON qaytar: title, body, advice, image_prompt.""", response_mime_type="application/json"))
+JSON qaytar: title, body, advice.""",
+            response_mime_type="application/json",
+        )
+    )
 
 def caption(p):
     return f"{p['title']}\n\n{p['body']}\n\n💡 Bugungi maslahat: {p['advice']}"
@@ -63,30 +69,21 @@ def check(p):
     for h in state["history"]:
         if difflib.SequenceMatcher(None, text.lower(), h["text"].lower()).ratio() > 0.6:
             return "Oldingi postga juda o'xshash"
-    v = json.loads(ask(f"""Sen qat'iy muharrirsan. Matnni tekshir: imlo; O'zbekistonda taqiqlangan yoki
+    v = json.loads(
+        ask(
+            f"""Sen qat'iy muharrirsan. Matnni tekshir: imlo; O'zbekistonda taqiqlangan yoki
 xavfli mavzular (siyosat, diniy targ'ibot, ekstremizm, zo'ravonlik, giyohvandlik, qimor,
 pornografiya, haqorat, kamsitish) yo'qligi; oldingi postlar g'oyasini takrorlamasligi.
 Oldingilar: {[h['text'][:150] for h in state['history'][-60:]]}
 Matn: {text}
-JSON qaytar: ok (true/false), reason.""", response_mime_type="application/json"))
+JSON qaytar: ok (true/false), reason.""",
+            response_mime_type="application/json",
+        )
+    )
     return None if v.get("ok") is True else v.get("reason", "Muharrir rad etdi")
 
-# 3-agent: rasm
-def draw(prompt):
-    r = ai.models.generate_content(
-        model=IMAGE_MODEL,
-        contents=f"Photorealistic nature landscape, no people, no text. {prompt}",
-        config=types.GenerateContentConfig(response_modalities=["IMAGE"],
-                                           image_config=types.ImageConfig(aspect_ratio="4:5")))
-    for part in r.candidates[0].content.parts:
-        if part.inline_data:
-            IMAGE.write_bytes(part.inline_data.data)
-            return
-    raise RuntimeError("Rasm yaratilmadi")
-
-def send_photo(chat, text, **extra):
-    with IMAGE.open("rb") as f:
-        return tg("sendPhoto", files={"photo": f}, chat_id=chat, caption=html.escape(text), parse_mode="HTML", **extra)
+def send_msg(chat, text, **extra):
+    return tg("sendMessage", chat_id=chat, text=html.escape(text), parse_mode="HTML", **extra)
 
 def make_draft(date):
     notes, feedback = research(), "yo'q"
@@ -97,11 +94,14 @@ def make_draft(date):
             break
     else:
         raise RuntimeError(f"3 urinishda sifatdan o'tmadi: {feedback}")
-    draw(p["image_prompt"])
     d = {"id": uuid.uuid4().hex[:8], "date": date, "text": caption(p), "status": "pending"}
-    keys = {"inline_keyboard": [[{"text": "✅ Tasdiqlash", "callback_data": "ok:" + d["id"]},
-                                 {"text": "🔁 Qayta yozish", "callback_data": "re:" + d["id"]}]]}
-    send_photo(ADMIN, d["text"], reply_markup=json.dumps(keys))
+    keys = {
+        "inline_keyboard": [[
+            {"text": "✅ Tasdiqlash", "callback_data": "ok:" + d["id"]},
+            {"text": "🔁 Qayta yozish", "callback_data": "re:" + d["id"]},
+        ]]
+    }
+    send_msg(ADMIN, d["text"], reply_markup=json.dumps(keys))
     state["draft"] = d
     save()
 
@@ -127,7 +127,7 @@ def poll(wait):
 # 5-agent: chiqarish
 def publish():
     d = state["draft"]
-    send_photo(CHANNEL, d["text"])
+    send_msg(CHANNEL, d["text"])
     d["status"] = "published"
     state["history"] = (state["history"] + [{"date": d["date"], "text": d["text"]}])[-365:]
     save()
@@ -138,7 +138,7 @@ def run(mode):
     if any(h["date"] == date for h in state["history"]) and mode != "test":
         return
     d = state["draft"]
-    if mode == "test" or not d or d["date"] != date or not IMAGE.exists():
+    if mode == "test" or not d or d["date"] != date:
         make_draft(date)
     if mode == "morning":
         target = now.replace(hour=6, minute=0, second=0, microsecond=0)
