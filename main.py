@@ -7,7 +7,7 @@ from google.genai import types
 
 TZ = ZoneInfo("Asia/Tashkent")
 TOPIC = os.getenv("TOPIC") or "Tongi salomlar"
-TEXT_MODEL = os.getenv("TEXT_MODEL") or "gemini-2.5-flash"
+TEXT_MODEL = os.getenv("TEXT_MODEL") or "gemini-3.5-flash-lite"
 TOKEN = os.environ["BOT_TOKEN"]
 ADMIN = int(os.environ["ADMIN_ID"])
 CHANNEL = os.environ["CHANNEL_ID"]
