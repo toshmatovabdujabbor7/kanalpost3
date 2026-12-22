@@ -11,7 +11,10 @@ TEXT_MODEL = os.getenv("TEXT_MODEL") or "gemini-3.5-flash-lite"
 USE_SEARCH = os.getenv("USE_SEARCH", "0") == "1"
 TOKEN = os.environ["BOT_TOKEN"]
 ADMIN = int(os.environ["ADMIN_ID"])
-CHANNEL = os.environ["CHANNEL_ID"]
+RAW_TARGETS = os.getenv("TARGETS") or os.environ.get("CHANNEL_ID", "")
+TARGETS = [x.strip() for x in RAW_TARGETS.split(",") if x.strip()]
+if not TARGETS:
+    raise RuntimeError("TARGETS yoki CHANNEL_ID ko'rsatilmagan")
 ai = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 STATE = Path("state.json")
 state = json.loads(STATE.read_text()) if STATE.exists() else {"history": [], "draft": None, "offset": 0}
@@ -90,7 +93,7 @@ JSON qaytar: title, body, advice.""",
 def caption(p):
     return f"{p['title']}\n\n{p['body']}\n\n💡 Bugungi maslahat: {p['advice']}"
 
-# 4-agent: sifat nazorati (mahalliy tezkor tekshiruv; AI muharrir faqat kerak bo'lsa)
+# 4-agent: sifat nazorati (mahalliy tezkor tekshiruv)
 def check(p):
     text = caption(p)
     length = len(text.encode("utf-16-le")) // 2
@@ -152,7 +155,14 @@ def poll(wait):
 # 5-agent: chiqarish
 def publish():
     d = state["draft"]
-    send_msg(CHANNEL, d["text"])
+    failed = []
+    for chat_id in TARGETS:
+        try:
+            send_msg(chat_id, d["text"])
+        except Exception as e:
+            failed.append(f"{chat_id}: {e}")
+    if failed:
+        raise RuntimeError("Ba'zi chatga chiqmadi -> " + "; ".join(failed))
     d["status"] = "published"
     state["history"] = (state["history"] + [{"date": d["date"], "text": d["text"]}])[-365:]
     save()
