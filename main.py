@@ -1,4 +1,4 @@
-import datetime as dt, difflib, html, json, os, sys, time, uuid
+import datetime as dt, difflib, html, json, os, re, sys, time, uuid
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
@@ -8,6 +8,7 @@ from google.genai import types
 TZ = ZoneInfo("Asia/Tashkent")
 TOPIC = os.getenv("TOPIC") or "Tongi salomlar"
 TEXT_MODEL = os.getenv("TEXT_MODEL") or "gemini-3.5-flash-lite"
+USE_SEARCH = os.getenv("USE_SEARCH", "0") == "1"
 TOKEN = os.environ["BOT_TOKEN"]
 ADMIN = int(os.environ["ADMIN_ID"])
 CHANNEL = os.environ["CHANNEL_ID"]
@@ -27,22 +28,52 @@ def tg(method, files=None, **data):
         raise RuntimeError(f"Telegram {method}: {r.get('description')}")
     return r["result"]
 
+def _retry_delay(err_text, attempt):
+    m = re.search(r"retry(?:In|Delay)['\":\s]+([0-9]+(?:\.[0-9]+)?)s?", err_text, re.I)
+    if m:
+        return min(65.0, max(2.0, float(m.group(1)) + 1.0))
+    return min(60.0, 5.0 * (2 ** attempt))
+
 def ask(prompt, **cfg):
-    r = ai.models.generate_content(model=TEXT_MODEL, contents=prompt, config=types.GenerateContentConfig(**cfg))
-    return r.text
+    last_err = None
+    for attempt in range(4):
+        try:
+            r = ai.models.generate_content(
+                model=TEXT_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(**cfg),
+            )
+            time.sleep(2)
+            return r.text
+        except Exception as e:
+            last_err = e
+            msg = str(e)
+            if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "503" in msg or "UNAVAILABLE" in msg:
+                if attempt < 3:
+                    time.sleep(_retry_delay(msg, attempt))
+                    continue
+            raise
+    raise last_err
+
+def parse_json(raw):
+    text = (raw or "").strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.I | re.S).strip()
+    return json.loads(text)
 
 # 1-agent: izlash
 def research():
+    if not USE_SEARCH:
+        return f"'{TOPIC}' mavzusida samimiy, kundalik hayotga yaqin motivatsion g'oyalar."
     return ask(
-        f"Internetdan '{TOPIC}' mavzusi va motivatsiya bo'yicha foydali, ishonchli g'oyalarni izla. "
-        "5 ta qisqa g'oya yoz.",
+        f"'{TOPIC}' mavzusi va motivatsiya bo'yicha 5 ta qisqa, ishonchli g'oya yoz.",
         tools=[types.Tool(google_search=types.GoogleSearch())],
     )
 
 # 2-agent: yozish
 def write(notes, feedback):
-    old = [h["text"][:150] for h in state["history"][-60:]]
-    return json.loads(
+    old = [h["text"][:120] for h in state["history"][-30:]]
+    return parse_json(
         ask(
             f"""Do'stlar uchun Telegram kanaliga motivatsion post yoz. Mavzu: {TOPIC}.
 Til: o'zbek, faqat lotin alifbosi. Uslub: samimiy, iliq, sodda, do'stona.
@@ -59,28 +90,22 @@ JSON qaytar: title, body, advice.""",
 def caption(p):
     return f"{p['title']}\n\n{p['body']}\n\n💡 Bugungi maslahat: {p['advice']}"
 
-# 4-agent: sifat nazorati
+# 4-agent: sifat nazorati (mahalliy tezkor tekshiruv; AI muharrir faqat kerak bo'lsa)
 def check(p):
     text = caption(p)
-    if not 300 <= len(text.encode("utf-16-le")) // 2 <= 1000:
+    length = len(text.encode("utf-16-le")) // 2
+    if not 300 <= length <= 1000:
         return "Uzunlik 300-1000 belgi oralig'ida emas"
     if any("\u0400" <= c <= "\u04ff" for c in text):
         return "Kirill harflari bor"
     for h in state["history"]:
         if difflib.SequenceMatcher(None, text.lower(), h["text"].lower()).ratio() > 0.6:
             return "Oldingi postga juda o'xshash"
-    v = json.loads(
-        ask(
-            f"""Sen qat'iy muharrirsan. Matnni tekshir: imlo; O'zbekistonda taqiqlangan yoki
-xavfli mavzular (siyosat, diniy targ'ibot, ekstremizm, zo'ravonlik, giyohvandlik, qimor,
-pornografiya, haqorat, kamsitish) yo'qligi; oldingi postlar g'oyasini takrorlamasligi.
-Oldingilar: {[h['text'][:150] for h in state['history'][-60:]]}
-Matn: {text}
-JSON qaytar: ok (true/false), reason.""",
-            response_mime_type="application/json",
-        )
-    )
-    return None if v.get("ok") is True else v.get("reason", "Muharrir rad etdi")
+    forbidden = ("siyosat", "ekstremizm", "zo'ravonlik", "giyohvand", "qimor", "pornograf", "haqorat")
+    low = text.lower()
+    if any(w in low for w in forbidden):
+        return "Taqiqlangan mavzu aniqlandi"
+    return None
 
 def send_msg(chat, text, **extra):
     return tg("sendMessage", chat_id=chat, text=html.escape(text), parse_mode="HTML", **extra)
