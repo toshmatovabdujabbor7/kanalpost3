@@ -1,0 +1,35 @@
+name: post
+on:
+  schedule:
+    - cron: "17 15 * * *"   # 20:17 Toshkent: qoralama
+    - cron: "17 22 * * *"   # 03:17 Toshkent: 06:00 ni kutib chiqaradi
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: post
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python main.py "$MODE"
+        env:
+          MODE: ${{ github.event.schedule == '17 15 * * *' && 'evening' || github.event.schedule == '17 22 * * *' && 'morning' || 'test' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+      - if: always()
+        run: |
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          for f in state.json draft.png; do [ -f $f ] && git add $f; done
+          git diff --cached --quiet || (git commit -m state && git push)
