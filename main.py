@@ -8,8 +8,7 @@ from google.genai import types
 TZ = ZoneInfo("Asia/Tashkent")
 TOPIC = os.getenv("TOPIC") or "Tongi salomlar"
 TEXT_MODEL = os.getenv("TEXT_MODEL") or "gemini-3.5-flash-lite"
-IMAGE_MODEL = os.getenv("IMAGE_MODEL") or "imagen-3.0-generate-002"
-IMAGE_PATH = Path("draft.png")
+PHOTO_DIR = Path("assets/nature")
 USE_SEARCH = os.getenv("USE_SEARCH", "0") == "1"
 APPROVAL_TIMEOUT = int(os.getenv("APPROVAL_TIMEOUT", "300"))
 TOKEN = os.environ["BOT_TOKEN"]
@@ -20,7 +19,7 @@ if not TARGETS:
     raise RuntimeError("TARGETS yoki CHANNEL_ID ko'rsatilmagan")
 ai = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 STATE = Path("state.json")
-state = json.loads(STATE.read_text()) if STATE.exists() else {"history": [], "draft": None, "offset": 0}
+state = json.loads(STATE.read_text()) if STATE.exists() else {"history": [], "draft": None, "offset": 0, "photo_idx": 0}
 
 def save():
     STATE.write_text(json.dumps(state, ensure_ascii=False, indent=1))
@@ -96,26 +95,19 @@ JSON qaytar: title, body, advice.""",
 def caption(p):
     return f"{p['title']}\n\n{p['body']}\n\n💡 Bugungi maslahat: {p['advice']}"
 
-# 3-agent: tabiat manzarasi rasmi
-def generate_nature_image(date, title):
-    prompt = (
-        f"Photorealistic serene nature landscape for a morning Telegram post ({date}). "
-        f"Soft golden sunrise, mountains, mist, calm lake or valley, no text, no watermark, "
-        f"high aesthetic, inspired by: {title}"
+# 3-agent: tayyor tabiat rasmlaridan navbat bilan tanlash
+def pick_nature_photo():
+    if not PHOTO_DIR.exists():
+        return None
+    files = sorted(
+        [p for p in PHOTO_DIR.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}],
+        key=lambda p: p.name,
     )
-    try:
-        res = ai.models.generate_images(
-            model=IMAGE_MODEL,
-            prompt=prompt,
-            config=types.GenerateImagesConfig(number_of_images=1, aspect_ratio="16:9"),
-        )
-        imgs = getattr(res, "generated_images", None) or []
-        if imgs and getattr(imgs[0], "image", None) and getattr(imgs[0].image, "image_bytes", None):
-            IMAGE_PATH.write_bytes(imgs[0].image.image_bytes)
-            return True
-    except Exception:
-        pass
-    return IMAGE_PATH.exists()
+    if not files:
+        return None
+    idx = int(state.get("photo_idx", 0)) % len(files)
+    state["photo_idx"] = idx + 1
+    return files[idx]
 
 # 4-agent: sifat nazorati (mahalliy tezkor tekshiruv)
 def check(p):
@@ -159,15 +151,15 @@ def make_draft(date):
             break
     else:
         raise RuntimeError(f"3 urinishda sifatdan o'tmadi: {feedback}")
+    photo = pick_nature_photo()
     d = {
         "id": uuid.uuid4().hex[:8],
         "date": date,
         "text": caption(p),
+        "photo": str(photo) if photo else None,
         "status": "pending",
         "sent_to": [],
     }
-    has_img = generate_nature_image(date, p["title"])
-    d["has_image"] = has_img
     keys = {
         "inline_keyboard": [[
             {"text": "✅ Tasdiqlash", "callback_data": "ok:" + d["id"]},
@@ -177,7 +169,7 @@ def make_draft(date):
     send_post(
         ADMIN,
         d["text"],
-        photo=IMAGE_PATH if has_img else None,
+        photo=photo,
         reply_markup=json.dumps(keys),
     )
     state["draft"] = d
@@ -193,7 +185,7 @@ def poll(wait):
         try:
             tg("answerCallbackQuery", callback_query_id=q["id"], text="Qabul qilindi")
         except RuntimeError:
-            pass  # eski tugma bosilishi
+            pass
         if d and did == d["id"] and d["status"] == "pending":
             if action == "ok":
                 d["status"] = "approved"
@@ -207,7 +199,8 @@ def publish():
     d = state["draft"]
     sent = set(d.get("sent_to", []))
     failed = []
-    photo = IMAGE_PATH if (d.get("has_image") and IMAGE_PATH.exists()) else None
+    photo_path = Path(d["photo"]) if d.get("photo") else None
+    photo = photo_path if (photo_path and photo_path.exists()) else None
     for chat_id in TARGETS:
         if chat_id in sent:
             continue
