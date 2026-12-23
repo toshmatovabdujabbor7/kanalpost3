@@ -19,18 +19,22 @@
   {
    "date": "2026-12-23",
    "text": "☕️ Salom, aziz do'stlarim, hammaga xayrli tong!\n\nBugungi tong barchamizga iliqlik va yaxshi kayfiyat ulashsin. Oldinda bizni qiziqarli va unumli kun kutib turibdi, keling, uni quvonch bilan boshlaylik.\n\n💡 Bugungi maslahat: Bugun har bir kichik narsadan ham quvonch topishga harakat qiling."
+  },
+  {
+   "date": "2026-12-23",
+   "text": "☕️ Tongi salom, qadrdonlarim!\n\nYangi kun barchamizga tabassum va yaxshi kayfiyat ulashsin. Bugungi rejalaringiz o'ngidan kelib, ko'zlangan maqsadlarga yetishda omad yor bo'lsin.\n\n💡 Bugungi maslahat: Bugun har qanday kichik yutuqdan ham quvona biling."
   }
  ],
  "draft": {
-  "id": "c854a3f9",
+  "id": "c23e94ac",
   "date": "2026-12-23",
-  "text": "☕️ Salom, aziz do'stlarim, hammaga xayrli tong!\n\nBugungi tong barchamizga iliqlik va yaxshi kayfiyat ulashsin. Oldinda bizni qiziqarli va unumli kun kutib turibdi, keling, uni quvonch bilan boshlaylik.\n\n💡 Bugungi maslahat: Bugun har bir kichik narsadan ham quvonch topishga harakat qiling.",
+  "text": "☕️ Tongi salom, qadrdonlarim!\n\nYangi kun barchamizga tabassum va yaxshi kayfiyat ulashsin. Bugungi rejalaringiz o'ngidan kelib, ko'zlangan maqsadlarga yetishda omad yor bo'lsin.\n\n💡 Bugungi maslahat: Bugun har qanday kichik yutuqdan ham quvona biling.",
+  "photo": null,
   "status": "published",
   "sent_to": [
-   "-1001897129568",
-   "-1001198315783"
-  ],
-  "has_image": false
+   "-1001198315783",
+   "-1001897129568"
+  ]
  },
- "offset": 703008990
+ "offset": 703008991
 }
