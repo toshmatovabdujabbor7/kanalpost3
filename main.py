@@ -8,6 +8,8 @@ from google.genai import types
 TZ = ZoneInfo("Asia/Tashkent")
 TOPIC = os.getenv("TOPIC") or "Tongi salomlar"
 TEXT_MODEL = os.getenv("TEXT_MODEL") or "gemini-3.5-flash-lite"
+IMAGE_MODEL = os.getenv("IMAGE_MODEL") or "imagen-3.0-generate-002"
+IMAGE_PATH = Path("draft.png")
 USE_SEARCH = os.getenv("USE_SEARCH", "0") == "1"
 APPROVAL_TIMEOUT = int(os.getenv("APPROVAL_TIMEOUT", "300"))
 TOKEN = os.environ["BOT_TOKEN"]
@@ -94,6 +96,27 @@ JSON qaytar: title, body, advice.""",
 def caption(p):
     return f"{p['title']}\n\n{p['body']}\n\n💡 Bugungi maslahat: {p['advice']}"
 
+# 3-agent: tabiat manzarasi rasmi
+def generate_nature_image(date, title):
+    prompt = (
+        f"Photorealistic serene nature landscape for a morning Telegram post ({date}). "
+        f"Soft golden sunrise, mountains, mist, calm lake or valley, no text, no watermark, "
+        f"high aesthetic, inspired by: {title}"
+    )
+    try:
+        res = ai.models.generate_images(
+            model=IMAGE_MODEL,
+            prompt=prompt,
+            config=types.GenerateImagesConfig(number_of_images=1, aspect_ratio="16:9"),
+        )
+        imgs = getattr(res, "generated_images", None) or []
+        if imgs and getattr(imgs[0], "image", None) and getattr(imgs[0].image, "image_bytes", None):
+            IMAGE_PATH.write_bytes(imgs[0].image.image_bytes)
+            return True
+    except Exception:
+        pass
+    return IMAGE_PATH.exists()
+
 # 4-agent: sifat nazorati (mahalliy tezkor tekshiruv)
 def check(p):
     text = caption(p)
@@ -114,6 +137,19 @@ def check(p):
 def send_msg(chat, text, **extra):
     return tg("sendMessage", chat_id=chat, text=html.escape(text), parse_mode="HTML", **extra)
 
+def send_post(chat, text, photo=None, **extra):
+    if photo and Path(photo).exists():
+        with open(photo, "rb") as f:
+            return tg(
+                "sendPhoto",
+                files={"photo": f},
+                chat_id=chat,
+                caption=html.escape(text[:1024]),
+                parse_mode="HTML",
+                **extra,
+            )
+    return send_msg(chat, text, **extra)
+
 def make_draft(date):
     notes, feedback = research(), "yo'q"
     for _ in range(3):
@@ -130,13 +166,20 @@ def make_draft(date):
         "status": "pending",
         "sent_to": [],
     }
+    has_img = generate_nature_image(date, p["title"])
+    d["has_image"] = has_img
     keys = {
         "inline_keyboard": [[
             {"text": "✅ Tasdiqlash", "callback_data": "ok:" + d["id"]},
             {"text": "🔁 Qayta yozish", "callback_data": "re:" + d["id"]},
         ]]
     }
-    send_msg(ADMIN, d["text"], reply_markup=json.dumps(keys))
+    send_post(
+        ADMIN,
+        d["text"],
+        photo=IMAGE_PATH if has_img else None,
+        reply_markup=json.dumps(keys),
+    )
     state["draft"] = d
     save()
 
@@ -164,11 +207,12 @@ def publish():
     d = state["draft"]
     sent = set(d.get("sent_to", []))
     failed = []
+    photo = IMAGE_PATH if (d.get("has_image") and IMAGE_PATH.exists()) else None
     for chat_id in TARGETS:
         if chat_id in sent:
             continue
         try:
-            send_msg(chat_id, d["text"])
+            send_post(chat_id, d["text"], photo=photo)
             sent.add(chat_id)
             d["sent_to"] = list(sent)
             save()
