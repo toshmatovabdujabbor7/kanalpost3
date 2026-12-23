@@ -9,6 +9,7 @@ TZ = ZoneInfo("Asia/Tashkent")
 TOPIC = os.getenv("TOPIC") or "Tongi salomlar"
 TEXT_MODEL = os.getenv("TEXT_MODEL") or "gemini-3.5-flash-lite"
 USE_SEARCH = os.getenv("USE_SEARCH", "0") == "1"
+APPROVAL_TIMEOUT = int(os.getenv("APPROVAL_TIMEOUT", "300"))
 TOKEN = os.environ["BOT_TOKEN"]
 ADMIN = int(os.environ["ADMIN_ID"])
 RAW_TARGETS = os.getenv("TARGETS") or os.environ.get("CHANNEL_ID", "")
@@ -122,7 +123,13 @@ def make_draft(date):
             break
     else:
         raise RuntimeError(f"3 urinishda sifatdan o'tmadi: {feedback}")
-    d = {"id": uuid.uuid4().hex[:8], "date": date, "text": caption(p), "status": "pending"}
+    d = {
+        "id": uuid.uuid4().hex[:8],
+        "date": date,
+        "text": caption(p),
+        "status": "pending",
+        "sent_to": [],
+    }
     keys = {
         "inline_keyboard": [[
             {"text": "✅ Tasdiqlash", "callback_data": "ok:" + d["id"]},
@@ -155,16 +162,23 @@ def poll(wait):
 # 5-agent: chiqarish
 def publish():
     d = state["draft"]
+    sent = set(d.get("sent_to", []))
     failed = []
     for chat_id in TARGETS:
+        if chat_id in sent:
+            continue
         try:
             send_msg(chat_id, d["text"])
+            sent.add(chat_id)
+            d["sent_to"] = list(sent)
+            save()
         except Exception as e:
             failed.append(f"{chat_id}: {e}")
     if failed:
         raise RuntimeError("Ba'zi chatga chiqmadi -> " + "; ".join(failed))
     d["status"] = "published"
-    state["history"] = (state["history"] + [{"date": d["date"], "text": d["text"]}])[-365:]
+    if not any(h["date"] == d["date"] and h["text"] == d["text"] for h in state["history"]):
+        state["history"] = (state["history"] + [{"date": d["date"], "text": d["text"]}])[-365:]
     save()
 
 def run(mode):
@@ -172,24 +186,22 @@ def run(mode):
     date = str(now.date() + dt.timedelta(days=1 if now.hour >= 12 else 0))
     if any(h["date"] == date for h in state["history"]) and mode != "test":
         return
+
     d = state["draft"]
     if mode == "test" or not d or d["date"] != date:
         make_draft(date)
-    if mode == "morning":
-        target = now.replace(hour=6, minute=0, second=0, microsecond=0)
-        poll(0)
-        while (left := (target - dt.datetime.now(TZ)).total_seconds()) > 0:
-            poll(int(min(50, left)) or 1)
-        if state["draft"]["status"] == "approved":
-            publish()
-        else:
-            tg("sendMessage", chat_id=ADMIN, text="Post tasdiqlanmagan, kanalga chiqarilmadi.")
-    else:
-        end = time.time() + 3 * 3600
-        while time.time() < end and state["draft"]["status"] == "pending":
-            poll(50)
-        if mode == "test" and state["draft"]["status"] == "approved":
-            publish()
+
+    deadline = time.time() + APPROVAL_TIMEOUT
+    poll(0)
+    while time.time() < deadline and state["draft"]["status"] == "pending":
+        left = deadline - time.time()
+        poll(int(min(50, max(1, left))))
+
+    if state["draft"]["status"] == "pending":
+        tg("sendMessage", chat_id=ADMIN, text="5 daqiqa o'tdi, tasdiqlanmadi — avtomatik chiqarilmoqda.")
+        publish()
+    elif state["draft"]["status"] == "approved":
+        publish()
 
 if __name__ == "__main__":
     try:
