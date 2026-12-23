@@ -79,10 +79,10 @@ def write(notes, feedback):
     old = [h["text"][:120] for h in state["history"][-30:]]
     return parse_json(
         ask(
-            f"""Do'stlar uchun Telegram kanaliga motivatsion post yoz. Mavzu: {TOPIC}.
+            f"""Do'stlar uchun Telegram kanaliga qisqa motivatsion post yoz. Mavzu: {TOPIC}.
 Til: o'zbek, faqat lotin alifbosi. Uslub: samimiy, iliq, sodda, do'stona.
-Format: title (emoji bilan qisqa salom), body (2-3 qisqa abzats), advice (bitta aniq maslahat).
-Jami 400-800 belgi. O'ylab topilgan iqtibos va faktlar ishlatma.
+Format: title (emoji bilan qisqa salom), body (1-2 qisqa abzats), advice (bitta juda qisqa maslahat).
+Jami 200-400 belgi. O'ylab topilgan iqtibos va faktlar ishlatma.
 G'oyalar: {notes}
 Bularni takrorlama: {old}
 Oldingi urinish kamchiligi: {feedback}
@@ -98,8 +98,8 @@ def caption(p):
 def check(p):
     text = caption(p)
     length = len(text.encode("utf-16-le")) // 2
-    if not 300 <= length <= 1000:
-        return "Uzunlik 300-1000 belgi oralig'ida emas"
+    if not 150 <= length <= 500:
+        return "Uzunlik 150-500 belgi oralig'ida emas"
     if any("\u0400" <= c <= "\u04ff" for c in text):
         return "Kirill harflari bor"
     for h in state["history"]:
