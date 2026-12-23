@@ -8,7 +8,8 @@ from google.genai import types
 TZ = ZoneInfo("Asia/Tashkent")
 TOPIC = os.getenv("TOPIC") or "Tongi salomlar"
 TEXT_MODEL = os.getenv("TEXT_MODEL") or "gemini-3.5-flash-lite"
-PHOTO_DIR = Path("assets/nature")
+BASE_DIR = Path(__file__).resolve().parent
+PHOTO_DIR = Path(os.getenv("PHOTO_DIR") or (BASE_DIR / "assets" / "nature"))
 USE_SEARCH = os.getenv("USE_SEARCH", "0") == "1"
 APPROVAL_TIMEOUT = int(os.getenv("APPROVAL_TIMEOUT", "300"))
 TOKEN = os.environ["BOT_TOKEN"]
@@ -19,14 +20,23 @@ if not TARGETS:
     raise RuntimeError("TARGETS yoki CHANNEL_ID ko'rsatilmagan")
 ai = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 STATE = Path("state.json")
-state = json.loads(STATE.read_text()) if STATE.exists() else {"history": [], "draft": None, "offset": 0, "photo_idx": 0}
+state = (
+    json.loads(STATE.read_text())
+    if STATE.exists()
+    else {"history": [], "draft": None, "offset": 0, "photo_idx": 0}
+)
 
 def save():
     STATE.write_text(json.dumps(state, ensure_ascii=False, indent=1))
 
 def tg(method, files=None, **data):
     try:
-        r = requests.post(f"https://api.telegram.org/bot{TOKEN}/{method}", data=data, files=files, timeout=90).json()
+        r = requests.post(
+            f"https://api.telegram.org/bot{TOKEN}/{method}",
+            data=data,
+            files=files,
+            timeout=90,
+        ).json()
     except requests.RequestException as e:
         raise RuntimeError(f"Telegram {method}: ulanish xatosi ({type(e).__name__})") from None
     if not r.get("ok"):
@@ -95,19 +105,32 @@ JSON qaytar: title, body, advice.""",
 def caption(p):
     return f"{p['title']}\n\n{p['body']}\n\n💡 Bugungi maslahat: {p['advice']}"
 
+def _resolve_photo_dir():
+    if PHOTO_DIR.exists():
+        return PHOTO_DIR
+    alt = BASE_DIR / "assets" / "nature"
+    if alt.exists():
+        return alt
+    return None
+
 # 3-agent: tayyor tabiat rasmlaridan navbat bilan tanlash
 def pick_nature_photo():
-    if not PHOTO_DIR.exists():
+    pdir = _resolve_photo_dir()
+    if not pdir:
+        print(f"[WARN] Rasm papkasi topilmadi: {PHOTO_DIR.resolve()} (cwd={Path.cwd()})", flush=True)
         return None
     files = sorted(
-        [p for p in PHOTO_DIR.iterdir() if p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}],
-        key=lambda p: p.name,
+        [p for p in pdir.iterdir() if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}],
+        key=lambda p: p.name.lower(),
     )
     if not files:
+        print(f"[WARN] {pdir} ichida rasm fayllari yo'q", flush=True)
         return None
     idx = int(state.get("photo_idx", 0)) % len(files)
     state["photo_idx"] = idx + 1
-    return files[idx]
+    chosen = files[idx]
+    print(f"[INFO] Tanlangan rasm ({idx + 1}/{len(files)}): {chosen}", flush=True)
+    return chosen
 
 # 4-agent: sifat nazorati (mahalliy tezkor tekshiruv)
 def check(p):
@@ -130,16 +153,18 @@ def send_msg(chat, text, **extra):
     return tg("sendMessage", chat_id=chat, text=html.escape(text), parse_mode="HTML", **extra)
 
 def send_post(chat, text, photo=None, **extra):
-    if photo and Path(photo).exists():
-        with open(photo, "rb") as f:
+    photo_path = Path(photo) if photo else None
+    if photo_path and photo_path.exists() and photo_path.is_file():
+        with open(photo_path, "rb") as f:
             return tg(
                 "sendPhoto",
-                files={"photo": f},
+                files={"photo": (photo_path.name, f)},
                 chat_id=chat,
                 caption=html.escape(text[:1024]),
                 parse_mode="HTML",
                 **extra,
             )
+    print(f"[WARN] send_post matn rejimiga tushdi (chat={chat}, photo={photo})", flush=True)
     return send_msg(chat, text, **extra)
 
 def make_draft(date):
@@ -160,6 +185,8 @@ def make_draft(date):
         "status": "pending",
         "sent_to": [],
     }
+    if not photo:
+        tg("sendMessage", chat_id=ADMIN, text=f"⚠️ Rasm topilmadi ({PHOTO_DIR}), post matn ko'rinishida yuborildi.")
     keys = {
         "inline_keyboard": [[
             {"text": "✅ Tasdiqlash", "callback_data": "ok:" + d["id"]},
@@ -200,12 +227,15 @@ def publish():
     sent = set(d.get("sent_to", []))
     failed = []
     photo_path = Path(d["photo"]) if d.get("photo") else None
-    photo = photo_path if (photo_path and photo_path.exists()) else None
+    if not (photo_path and photo_path.exists()):
+        photo_path = pick_nature_photo()
+        if photo_path:
+            d["photo"] = str(photo_path)
     for chat_id in TARGETS:
         if chat_id in sent:
             continue
         try:
-            send_post(chat_id, d["text"], photo=photo)
+            send_post(chat_id, d["text"], photo=photo_path)
             sent.add(chat_id)
             d["sent_to"] = list(sent)
             save()
