@@ -43,13 +43,17 @@
   {
    "date": "2026-12-29",
    "text": "☕️ Ertalabki salom, qadrdonlarim!\n\nBugungi fayzli tong barchamizga tetiklik va yaxshi kayfiyat olib kelsin. Oldindagi ishlarimiz o'ngidan kelib, ko'zlangan rejalarimiz oson bajarilishiga tilakdoshman.\n\n💡 Bugungi maslahat: Kunni tabassum va yaxshi niyat bilan boshlang."
+  },
+  {
+   "date": "2026-12-30",
+   "text": "☕️ Tongingiz fayzli o'tsin, do'stlar!\n\nBugungi ilk choyni shoshilmasdan, yaqinlar davrasida ichishga harakat qiling. Mayda quvonchlar ham kunga o'zgacha iliqlik baxsh etadi.\n\n💡 Bugungi maslahat: Bugun har bir kichik muvaffaqiyat uchun o'zingizni rag'batlantirishni unutmang."
   }
  ],
  "draft": {
-  "id": "b5e6a745",
-  "date": "2026-12-29",
-  "text": "☕️ Ertalabki salom, qadrdonlarim!\n\nBugungi fayzli tong barchamizga tetiklik va yaxshi kayfiyat olib kelsin. Oldindagi ishlarimiz o'ngidan kelib, ko'zlangan rejalarimiz oson bajarilishiga tilakdoshman.\n\n💡 Bugungi maslahat: Kunni tabassum va yaxshi niyat bilan boshlang.",
-  "photo": "/home/runner/work/kanalpost3/kanalpost3/assets/nature/07.jpg",
+  "id": "0e2c5e2c",
+  "date": "2026-12-30",
+  "text": "☕️ Tongingiz fayzli o'tsin, do'stlar!\n\nBugungi ilk choyni shoshilmasdan, yaqinlar davrasida ichishga harakat qiling. Mayda quvonchlar ham kunga o'zgacha iliqlik baxsh etadi.\n\n💡 Bugungi maslahat: Bugun har bir kichik muvaffaqiyat uchun o'zingizni rag'batlantirishni unutmang.",
+  "photo": "/home/runner/work/kanalpost3/kanalpost3/assets/nature/08.jpg",
   "status": "published",
   "sent_to": [
    "-1001897129568",
@@ -57,5 +61,5 @@
   ]
  },
  "offset": 703008998,
- "photo_idx": 7
+ "photo_idx": 8
 }
