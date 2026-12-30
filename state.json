@@ -47,13 +47,17 @@
   {
    "date": "2026-12-30",
    "text": "☕️ Tongingiz fayzli o'tsin, do'stlar!\n\nBugungi ilk choyni shoshilmasdan, yaqinlar davrasida ichishga harakat qiling. Mayda quvonchlar ham kunga o'zgacha iliqlik baxsh etadi.\n\n💡 Bugungi maslahat: Bugun har bir kichik muvaffaqiyat uchun o'zingizni rag'batlantirishni unutmang."
+  },
+  {
+   "date": "2026-12-31",
+   "text": "☕️ Hayrli tong, qadrdonlar!\n\nBugungi boshlangan har bir lahza sizga quvonch olib kelsin. Ishlaringizda omad, ko'nglingizda xotirjamlik hamroh bo'lsin.\n\n💡 Bugungi maslahat: Bugun har qanday vaziyatda ham tabassum qilishni unutmang!"
   }
  ],
  "draft": {
-  "id": "0e2c5e2c",
-  "date": "2026-12-30",
-  "text": "☕️ Tongingiz fayzli o'tsin, do'stlar!\n\nBugungi ilk choyni shoshilmasdan, yaqinlar davrasida ichishga harakat qiling. Mayda quvonchlar ham kunga o'zgacha iliqlik baxsh etadi.\n\n💡 Bugungi maslahat: Bugun har bir kichik muvaffaqiyat uchun o'zingizni rag'batlantirishni unutmang.",
-  "photo": "/home/runner/work/kanalpost3/kanalpost3/assets/nature/08.jpg",
+  "id": "ccf2d019",
+  "date": "2026-12-31",
+  "text": "☕️ Hayrli tong, qadrdonlar!\n\nBugungi boshlangan har bir lahza sizga quvonch olib kelsin. Ishlaringizda omad, ko'nglingizda xotirjamlik hamroh bo'lsin.\n\n💡 Bugungi maslahat: Bugun har qanday vaziyatda ham tabassum qilishni unutmang!",
+  "photo": "/home/runner/work/kanalpost3/kanalpost3/assets/nature/09.jpg",
   "status": "published",
   "sent_to": [
    "-1001897129568",
@@ -61,5 +65,5 @@
   ]
  },
  "offset": 703008998,
- "photo_idx": 8
+ "photo_idx": 9
 }
