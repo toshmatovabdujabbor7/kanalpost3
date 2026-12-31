@@ -51,19 +51,23 @@
   {
    "date": "2026-12-31",
    "text": "☕️ Hayrli tong, qadrdonlar!\n\nBugungi boshlangan har bir lahza sizga quvonch olib kelsin. Ishlaringizda omad, ko'nglingizda xotirjamlik hamroh bo'lsin.\n\n💡 Bugungi maslahat: Bugun har qanday vaziyatda ham tabassum qilishni unutmang!"
+  },
+  {
+   "date": "2027-01-01",
+   "text": "☕️ Tongi salom, azizlarim!\n\nBugungi fayzli tong barchamizga tetiklik va yaxshi kayfiyat olib kelsin. Har bir boshlangan daqiqadan unumli foydalanib, ezgu ishlarga qo'l uraylik.\n\n💡 Bugungi maslahat: Uyqudan turiboq tabassum qilishni unutmang."
   }
  ],
  "draft": {
-  "id": "ccf2d019",
-  "date": "2026-12-31",
-  "text": "☕️ Hayrli tong, qadrdonlar!\n\nBugungi boshlangan har bir lahza sizga quvonch olib kelsin. Ishlaringizda omad, ko'nglingizda xotirjamlik hamroh bo'lsin.\n\n💡 Bugungi maslahat: Bugun har qanday vaziyatda ham tabassum qilishni unutmang!",
-  "photo": "/home/runner/work/kanalpost3/kanalpost3/assets/nature/09.jpg",
+  "id": "09262f0d",
+  "date": "2027-01-01",
+  "text": "☕️ Tongi salom, azizlarim!\n\nBugungi fayzli tong barchamizga tetiklik va yaxshi kayfiyat olib kelsin. Har bir boshlangan daqiqadan unumli foydalanib, ezgu ishlarga qo'l uraylik.\n\n💡 Bugungi maslahat: Uyqudan turiboq tabassum qilishni unutmang.",
+  "photo": "/home/runner/work/kanalpost3/kanalpost3/assets/nature/10.jpg",
   "status": "published",
   "sent_to": [
    "-1001897129568",
    "-1001198315783"
   ]
  },
- "offset": 703008998,
- "photo_idx": 9
+ "offset": 703008999,
+ "photo_idx": 10
 }
