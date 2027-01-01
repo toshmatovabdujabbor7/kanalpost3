@@ -55,13 +55,17 @@
   {
    "date": "2027-01-01",
    "text": "☕️ Tongi salom, azizlarim!\n\nBugungi fayzli tong barchamizga tetiklik va yaxshi kayfiyat olib kelsin. Har bir boshlangan daqiqadan unumli foydalanib, ezgu ishlarga qo'l uraylik.\n\n💡 Bugungi maslahat: Uyqudan turiboq tabassum qilishni unutmang."
+  },
+  {
+   "date": "2027-01-02",
+   "text": "✨ Salom, qadrdonlar, kuningiz yaxshi boshlansin!\n\nBugungi tong ko'pchiligimiz uchun yana bir imkoniyat. Ishga yoki o'qishga shoshishdan oldin bir nafas rostlab, issiq choy ustida o'zingizga biroz vaqt ajrating.\n\n💡 Bugungi maslahat: Bugun har qanday mayda narsadan ham quvonch topishga harakat qiling."
   }
  ],
  "draft": {
-  "id": "09262f0d",
-  "date": "2027-01-01",
-  "text": "☕️ Tongi salom, azizlarim!\n\nBugungi fayzli tong barchamizga tetiklik va yaxshi kayfiyat olib kelsin. Har bir boshlangan daqiqadan unumli foydalanib, ezgu ishlarga qo'l uraylik.\n\n💡 Bugungi maslahat: Uyqudan turiboq tabassum qilishni unutmang.",
-  "photo": "/home/runner/work/kanalpost3/kanalpost3/assets/nature/10.jpg",
+  "id": "033bdba1",
+  "date": "2027-01-02",
+  "text": "✨ Salom, qadrdonlar, kuningiz yaxshi boshlansin!\n\nBugungi tong ko'pchiligimiz uchun yana bir imkoniyat. Ishga yoki o'qishga shoshishdan oldin bir nafas rostlab, issiq choy ustida o'zingizga biroz vaqt ajrating.\n\n💡 Bugungi maslahat: Bugun har qanday mayda narsadan ham quvonch topishga harakat qiling.",
+  "photo": "/home/runner/work/kanalpost3/kanalpost3/assets/nature/11.jpg",
   "status": "published",
   "sent_to": [
    "-1001897129568",
@@ -69,5 +73,5 @@
   ]
  },
  "offset": 703008999,
- "photo_idx": 10
+ "photo_idx": 11
 }
