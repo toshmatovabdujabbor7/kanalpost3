@@ -59,19 +59,23 @@
   {
    "date": "2027-01-02",
    "text": "✨ Salom, qadrdonlar, kuningiz yaxshi boshlansin!\n\nBugungi tong ko'pchiligimiz uchun yana bir imkoniyat. Ishga yoki o'qishga shoshishdan oldin bir nafas rostlab, issiq choy ustida o'zingizga biroz vaqt ajrating.\n\n💡 Bugungi maslahat: Bugun har qanday mayda narsadan ham quvonch topishga harakat qiling."
+  },
+  {
+   "date": "2027-01-03",
+   "text": "🍃 Assalomu alaykum, qadrli do'stlar!\n\nBugungi tong qalbingizga xotirjamlik, yuzingizga esa samimiy tabassum olib kelsin. Har bir yangi kun – bu o'zimizni yaxshistom tomondan ko'rsatish uchun yana bir qadam.\n\n💡 Bugungi maslahat: Bugun har qanday mayda narsadan ham quvonch topishga harakat qiling."
   }
  ],
  "draft": {
-  "id": "033bdba1",
-  "date": "2027-01-02",
-  "text": "✨ Salom, qadrdonlar, kuningiz yaxshi boshlansin!\n\nBugungi tong ko'pchiligimiz uchun yana bir imkoniyat. Ishga yoki o'qishga shoshishdan oldin bir nafas rostlab, issiq choy ustida o'zingizga biroz vaqt ajrating.\n\n💡 Bugungi maslahat: Bugun har qanday mayda narsadan ham quvonch topishga harakat qiling.",
-  "photo": "/home/runner/work/kanalpost3/kanalpost3/assets/nature/11.jpg",
+  "id": "e4455c5b",
+  "date": "2027-01-03",
+  "text": "🍃 Assalomu alaykum, qadrli do'stlar!\n\nBugungi tong qalbingizga xotirjamlik, yuzingizga esa samimiy tabassum olib kelsin. Har bir yangi kun – bu o'zimizni yaxshistom tomondan ko'rsatish uchun yana bir qadam.\n\n💡 Bugungi maslahat: Bugun har qanday mayda narsadan ham quvonch topishga harakat qiling.",
+  "photo": "/home/runner/work/kanalpost3/kanalpost3/assets/nature/12.jpg",
   "status": "published",
   "sent_to": [
-   "-1001897129568",
-   "-1001198315783"
+   "-1001198315783",
+   "-1001897129568"
   ]
  },
  "offset": 703008999,
- "photo_idx": 11
+ "photo_idx": 12
 }
